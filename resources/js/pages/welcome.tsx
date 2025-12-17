@@ -25,13 +25,15 @@ const LingoGame: React.FC = () => {
   const [message, setMessage] = useState<string>('');
   const [shake, setShake] = useState<boolean>(false);
   const [wordLength, setWordLength] = useState<number>(5);
-  const [timer, setTimer] = useState<boolean>(false);
+  const [timing, setTiming] = useState<boolean>(false);
+  const [seconds, setSeconds] = useState(5);
 
   const [currentGuess2, setCurrentGuess2] = useState<string>('');
 
   // Initialize game
   useEffect(() => {
     startNewGame();
+    console.log('First useEffect: ' + currentGuess2.length);
   }, []);
 
 
@@ -44,19 +46,50 @@ const LingoGame: React.FC = () => {
     setWon(false);
     setMessage('Guess the 5-letter word!');
     setShake(false);
+    // setTimer(true);
   };
+
+  const startTimer = () => {
+    setTiming(true);
+    console.log('Has been set: ' + timing)
+  }
+  if (guesses.length == 0 && currentGuess2.length == 1) {
+    console.log('First hit')
+    // startTimer();
+  }
+
+  useEffect(() => {
+  if (!timing) return;         // only run when timing is true
+  if (gameOver) return;
+  if (seconds <= 0) {
+    handleSubmit();
+    return;
+  }
+
+  if (guesses.length == 0) {
+    console.log('If statement');
+    setTiming(true);
+  }
+
+  const timer = setTimeout(() => {
+    setSeconds(s => s - 1);    // IMPORTANT: use functional update
+  }, 1000);
+
+  return () => clearTimeout(timer);
+}, [timing, seconds, gameOver]);
 
   const updateCurrentGuest2 = (e: string) => {
     const guess = e;
-    console.log(guess);
     setCurrentGuess2(guess);
+    if (guess.length == wordLength) {
+      // handleSubmit();
+    }
 
     checkLength(guess);
   }
 
   const checkLength = (word: string) => {
     if (word.length == wordLength) {
-      alert('5 letter word: ' + word)
     } else {
       return
     }
@@ -67,6 +100,14 @@ const LingoGame: React.FC = () => {
       handleSubmit();
     }
   }
+
+  const firstTimer = () => {
+    if (guesses.length == 0 && currentGuess2.length == 1) {
+      setTiming(true);
+      console.log('Start timer')
+    } 
+  }
+  // firstTimer();
 
   const checkGuess = (guess: string): Letter[] => {
     const result: Letter[] = [];
@@ -101,16 +142,20 @@ const LingoGame: React.FC = () => {
   };
 
   const handleSubmit = () => {
-    console.log('Handle Submit for ' + currentGuess2)
+    resetTimer();
     const currentGuess = currentGuess2;
-    console.log(currentGuess)
 
 
     if (currentGuess.length !== 5) {
-      alert('Word must be 5 letters!');
       setMessage('Word must be 5 letters!');
       setShake(true);
       setTimeout(() => setShake(false), 500);
+      
+      setGameOver(true);
+      setMessage(`Game Over! You ran out of time.`);
+      
+      resetTimer();
+      
       return;
     }
 
@@ -122,17 +167,26 @@ const LingoGame: React.FC = () => {
     if (currentGuess.toUpperCase() === targetWord) {
       setWon(true);
       setGameOver(true);
+      resetTimer();
       setMessage(`🎉 Congratulations! You won in ${newGuesses.length} ${newGuesses.length === 1 ? 'guess' : 'guesses'}!`);
     } else if (newGuesses.length >= 5) {
       setGameOver(true);
       setMessage(`Game Over! The word was: ${targetWord}`);
+      resetTimer();
     } else {
       setMessage(`${5 - newGuesses.length} ${5 - newGuesses.length === 1 ? 'guess' : 'guesses'} remaining`);
       setCurrentGuess2('');
+      startTimer();
     }
 
     setCurrentGuess('');
   };
+
+  const resetTimer = () => {
+    alert('Timer will be reset');
+    setTiming(false);
+    setSeconds(5);
+  }
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (gameOver) return;
@@ -167,6 +221,13 @@ const LingoGame: React.FC = () => {
         <div className="text-center mb-6">
           <h1 className="text-4xl font-bold text-purple-600 mb-2">LINGO</h1>
           <p className="text-gray-600">Guess the 5-letter word</p>
+          <p className="text-red-600">Timer: {timing}</p>
+          <p className="text-red-600">the time: {seconds}</p>
+          <button
+            onClick={startTimer}
+            className='bg-pink-500 p-4'
+          >Start timer</button>
+          <p className="text-blue-600">Current guess: {currentGuess2}</p>
         </div>
 
         {/* Message */}
@@ -234,7 +295,7 @@ const LingoGame: React.FC = () => {
                 type="text"
                 // value={currentGuess}
                 // onChange={(e) => setCurrentGuess(e.target.value)}
-                value={currentGuess2}
+                value={currentGuess2.toUpperCase()}
                 onChange={(e) => updateCurrentGuest2(e.target.value)}
                 maxLength={5}
                 className="w-full border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 py-3 px-6 text-yellow-600 text-center"
